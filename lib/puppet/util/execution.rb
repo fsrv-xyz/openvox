@@ -351,7 +351,7 @@ module Puppet::Util::Execution
   # @api private
   #
   def self.execute_posix(command, options, stdin, stdout, stderr)
-    Puppet::Util.safe_posix_fork(stdin, stdout, stderr) do
+    Puppet::Util.safe_posix_fork(stdin, stdout, stderr, close_fds: false) do
       # We can't just call Array(command), and rely on it returning
       # things like ['foo'], when passed ['foo'], because
       # Array(command) will call command.to_a internally, which when
@@ -388,7 +388,7 @@ module Puppet::Util::Execution
 
         options[:custom_environment] ||= {}
         Puppet::Util.withenv(options[:custom_environment]) do
-          Kernel.exec(*command)
+          Kernel.exec(*command, close_others: true)
         end
       rescue => detail
         Puppet.log_exception(detail, _("Could not execute posix command: %{detail}") % { detail: detail })

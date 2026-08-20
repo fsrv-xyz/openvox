@@ -82,7 +82,7 @@ describe Puppet::Util::Execution, if: !Puppet::Util::Platform.jruby? do
 
       it "should fork a child process to execute the command" do
         expect(Kernel).to receive(:fork).and_return(pid).and_yield
-        expect(Kernel).to receive(:exec).with('test command')
+        expect(Kernel).to receive(:exec).with('test command', close_others: true)
 
         call_exec_posix('test command', {}, @stdin, @stdout, @stderr)
       end
@@ -101,7 +101,7 @@ describe Puppet::Util::Execution, if: !Puppet::Util::Platform.jruby? do
       end
 
       it "should exit failure if there is a problem execing the command" do
-        expect(Kernel).to receive(:exec).with('test command').and_raise("failed to execute!")
+        expect(Kernel).to receive(:exec).with('test command', close_others: true).and_raise("failed to execute!")
         allow(Puppet::Util::Execution).to receive(:puts)
         expect(Puppet::Util::Execution).to receive(:exit!).with(1)
 
@@ -109,13 +109,13 @@ describe Puppet::Util::Execution, if: !Puppet::Util::Platform.jruby? do
       end
 
       it "should properly execute commands specified as arrays" do
-        expect(Kernel).to receive(:exec).with('test command', 'with', 'arguments')
+        expect(Kernel).to receive(:exec).with('test command', 'with', 'arguments', close_others: true)
 
         call_exec_posix(['test command', 'with', 'arguments'], {:uid => 50, :gid => 55}, @stdin, @stdout, @stderr)
       end
 
       it "should properly execute string commands with embedded newlines" do
-        expect(Kernel).to receive(:exec).with("/bin/echo 'foo' ; \n /bin/echo 'bar' ;")
+        expect(Kernel).to receive(:exec).with("/bin/echo 'foo' ; \n /bin/echo 'bar' ;", close_others: true)
 
         call_exec_posix("/bin/echo 'foo' ; \n /bin/echo 'bar' ;", {:uid => 50, :gid => 55}, @stdin, @stdout, @stderr)
       end
@@ -125,14 +125,14 @@ describe Puppet::Util::Execution, if: !Puppet::Util::Platform.jruby? do
 
         it 'should run the command in the specified working directory' do
           expect(Dir).to receive(:chdir).with(cwd)
-          expect(Kernel).to receive(:exec).with('test command')
+          expect(Kernel).to receive(:exec).with('test command', close_others: true)
 
           call_exec_posix('test command', { :cwd => cwd }, @stdin, @stdout, @stderr)
         end
 
         it "should not change the current working directory if cwd is unspecified" do
           expect(Dir).to receive(:chdir).never
-          expect(Kernel).to receive(:exec).with('test command')
+          expect(Kernel).to receive(:exec).with('test command', close_others: true)
 
           call_exec_posix('test command', {}, @stdin, @stdout, @stderr)
         end

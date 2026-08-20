@@ -472,7 +472,7 @@ module Util
   end
   module_function :uri_unescape
 
-  def safe_posix_fork(stdin = $stdin, stdout = $stdout, stderr = $stderr, &block)
+  def safe_posix_fork(stdin = $stdin, stdout = $stdout, stderr = $stderr, close_fds: true, &block)
     Kernel.fork do
       STDIN.reopen(stdin)
       STDOUT.reopen(stdout)
@@ -482,26 +482,28 @@ module Util
       $stdout = STDOUT
       $stderr = STDERR
 
-      begin
-        d = Dir.new('/proc/self/fd')
-        ignore_fds = ['.', '..', d.fileno.to_s]
-        d.each_child do |f|
-          next if ignore_fds.include?(f) || f.to_i < 3
+      if close_fds
+        begin
+          d = Dir.new('/proc/self/fd')
+          ignore_fds = ['.', '..', d.fileno.to_s]
+          d.each_child do |f|
+            next if ignore_fds.include?(f) || f.to_i < 3
 
-          begin
-            IO.new(f.to_i).close
-          rescue
-            nil
+            begin
+              IO.new(f.to_i).close
+            rescue
+              nil
+            end
           end
+        rescue Errno::ENOENT, Errno::ENOTDIR # /proc/self/fd not found, /proc/self not a dir
+          3.upto(256) { |fd|
+            begin
+              IO.new(fd).close
+            rescue
+              nil
+            end
+          }
         end
-      rescue Errno::ENOENT, Errno::ENOTDIR # /proc/self/fd not found, /proc/self not a dir
-        3.upto(256) { |fd|
-          begin
-            IO.new(fd).close
-          rescue
-            nil
-          end
-        }
       end
 
       block.call if block

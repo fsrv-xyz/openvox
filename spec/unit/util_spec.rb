@@ -702,6 +702,13 @@ describe Puppet::Util do
       Puppet::Util.safe_posix_fork
     end
 
+    it "should not touch any file descriptor when close_fds is false" do
+      expect(IO).not_to receive(:new)
+      expect(Dir).not_to receive(:new).with('/proc/self/fd')
+
+      Puppet::Util.safe_posix_fork(close_fds: false)
+    end
+
     it "should fork a child process to execute the block" do
       expect(Kernel).to receive(:fork).and_return(pid).and_yield
 
